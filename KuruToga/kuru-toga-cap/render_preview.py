@@ -63,9 +63,9 @@ def half(shape):
 
 
 def scene(tmp):
-    vase = c.vase_print_preview(c.MAIN_FIT)
-    items = [(vase, (-9, 0, 0), "#e0902a"), (half(vase), (0, 0, 0), "#e0902a"),
-             (half(c.cap_2walls(c.MAIN_FIT)), (10, 0, 0), "#2f7bd1")]
+    one = c.cap(c.MAIN_FIT)
+    items = [(one, (-9, 0, 0), "#e0902a"), (half(one), (0, 0, 0), "#e0902a"),
+             (half(c.cap(c.MAIN_FIT, c.WALL2)), (10, 0, 0), "#2f7bd1")]
     return [{"stl": stl_b64(s, tmp), "loc": list(loc), "color": col} for s, loc, col in items]
 
 
