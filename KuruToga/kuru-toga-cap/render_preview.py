@@ -64,8 +64,9 @@ def half(shape):
 
 def scene(tmp):
     one = c.cap(c.MAIN_FIT)
-    items = [(one, (-9, 0, 0), "#e0902a"), (half(one), (0, 0, 0), "#e0902a"),
-             (half(c.cap(c.MAIN_FIT, c.WALL2)), (10, 0, 0), "#2f7bd1")]
+    flipped = one.rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, c.H))
+    items = [(one, (-10, 0, 0), "#e0902a"), (half(one), (0, 0, 0), "#e0902a"),
+             (flipped, (10, 0, 0), "#e0902a")]
     return [{"stl": stl_b64(s, tmp), "loc": list(loc), "color": col} for s, loc, col in items]
 
 
