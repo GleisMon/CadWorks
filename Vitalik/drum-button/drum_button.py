@@ -8,8 +8,9 @@
   * LED-лента: одна спираль от верхней поверхности вниз, шаг 14 мм
     (10 мм лента + 4 мм клея), 3 витка;
   * снизу крышка на наружной резьбе (спигот), фаски 2 мм сверху и снизу;
-  * ложемент (основание) стоит на крышке, два штифта Ø3.3 × 4.2 входят
-    в отверстия Ø3.4 в крышке;
+  * два штифта Ø3.3 × 4.2 на нижней стороне фланца кнопки входят
+    в отверстия Ø3.4 в верхней пластине;
+  * ложемент (основание) стоит на нижней крышке, без штифтов;
   * аккумулятор 18650 лежит сбоку от кнопки и клеится на основание ложемента.
 
 Имена деталей в STEP латиницей: кириллица в STEP ломается в Fusion.
@@ -71,16 +72,16 @@ TURNS = 3               # 3 витка = 42 мм по высоте
 STRIP_R = R_IN - STRIP_T / 2   # осевая линия ленты на стенке
 Z_SPIRAL_BOTTOM = 20.0  # низ спирали (центр ленты самого нижнего витка)
 
-# --- Штифты ложемента и отверстия в крышке ---
+# --- Два штифта на нижней стороне фланца кнопки (замер: наружные края 40.9 мм) ---
 PIN_D, PIN_H = 3.3, 4.2
-HOLE_D = 3.4            # отверстие в крышке с зазором
-PIN_X, PIN_Y = 18.8, 28.0   # центры: 37.6 мм, наружные края 40.9 мм
+HOLE_D = 3.4            # отверстие в верхней пластине с зазором
+PIN_X, PIN_Y = 18.8, 0.0    # центры: 37.6 мм, наружные края 40.9 мм
 CLIP_R = 50.3              # ложемент обрезан по этому радиусу, чтобы не задевать резьбу крышки
 
 # --- Аккумулятор 18650 и ложемент ---
 BAT_D, BAT_L = 18.0, 65.0
 HOLD_L, HOLD_W, HOLD_T = 66.0, 22.0, 4.0   # основание ложемента
-HOLD_Y = PIN_Y
+HOLD_Y = 28.0           # смещение ложемента и аккумулятора от центра (мимо корпуса переключателя)
 GLUE_GAP = 0.2          # слой клея под аккумулятором
 
 # --- Платы (упрощённо, для проверки места) ---
@@ -121,7 +122,12 @@ def make_body() -> cq.Workplane:
     ]
     body = revolve_profile(pts)
     hole = cq.Workplane("XY").workplane(offset=H_BODY_TOP - BOSS_H - 1).circle(R_HOLE).extrude(BOSS_H + 2)
-    return body.cut(hole)
+    pin_holes = (
+        cq.Workplane("XY").workplane(offset=H_BODY_TOP - PIN_H)
+        .pushPoints([(PIN_X, PIN_Y), (-PIN_X, PIN_Y)])
+        .circle(HOLE_D / 2).extrude(PIN_H + 1)
+    )
+    return body.cut(hole).cut(pin_holes)
 
 
 def make_cover() -> cq.Workplane:
@@ -139,22 +145,7 @@ def make_cover() -> cq.Workplane:
         (R_THREAD_IN, Z_COVER_TOP),
         (0, Z_COVER_TOP),
     ]
-    cover = revolve_profile(pts)
-    holes = (
-        cq.Workplane("XY").workplane(offset=Z_COVER_TOP - PIN_H)
-        .pushPoints([(PIN_X, PIN_Y), (-PIN_X, PIN_Y)])
-        .circle(HOLE_D / 2).extrude(PIN_H + 1)
-    )
-    return cover.cut(holes)
-
-
-def make_pins() -> cq.Workplane:
-    """Два штифта Ø3.3 × 4.2, выступают вниз из основания ложемента в отверстия крышки."""
-    return (
-        cq.Workplane("XY").workplane(offset=Z_HOLD_BOTTOM - PIN_H)
-        .pushPoints([(PIN_X, PIN_Y), (-PIN_X, PIN_Y)])
-        .circle(PIN_D / 2).extrude(PIN_H)
-    )
+    return revolve_profile(pts)
 
 
 def make_button() -> dict[str, cq.Workplane]:
@@ -179,7 +170,12 @@ def make_button() -> dict[str, cq.Workplane]:
     switch = cq.Workplane("XY").box(SWITCH_W, SWITCH_D, SWITCH_H).translate(
         (0, 0, z_base - SWITCH_TOP_DEPTH - SWITCH_H / 2)
     )
-    return {"flange": flange, "lens": lens, "thread": thread, "switch": switch}
+    pins = (
+        cq.Workplane("XY").workplane(offset=z_base - PIN_H)
+        .pushPoints([(PIN_X, PIN_Y), (-PIN_X, PIN_Y)])
+        .circle(PIN_D / 2).extrude(PIN_H)
+    )
+    return {"flange": flange, "lens": lens, "thread": thread, "switch": switch, "pins": pins}
 
 
 def make_nut() -> cq.Workplane:
@@ -249,12 +245,12 @@ def build() -> cq.Assembly:
     asm.add(btn["lens"], name="button_lens", color=cq.Color(0.75, 0.9, 1.0))
     asm.add(btn["thread"], name="button_thread_M24", color=cq.Color(0.6, 0.63, 0.66))
     asm.add(btn["switch"], name="button_switch", color=cq.Color(0.37, 0.4, 0.43))
+    asm.add(btn["pins"], name="button_pins", color=cq.Color(0.2, 0.2, 0.2))
 
     asm.add(make_nut(), name="nut_M24", color=cq.Color(0.49, 0.51, 0.54))
     asm.add(make_led_spiral(), name="led_strip_spiral_3turns", color=cq.Color(0.12, 0.42, 1.0))
 
     asm.add(make_holder(), name="holder_base", color=cq.Color(0.85, 0.78, 0.64))
-    asm.add(make_pins(), name="holder_pins", color=cq.Color(0.2, 0.2, 0.2))
     asm.add(make_battery(), name="battery_18650", color=cq.Color(0.24, 0.29, 0.34))
 
     for name, board in zip(["D1_mini", "TP4056", "boost_converter"], make_boards()):
