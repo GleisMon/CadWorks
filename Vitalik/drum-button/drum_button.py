@@ -1,14 +1,16 @@
 """
-Низкий барабан с кнопкой: корпус, крышка на резьбе, LED-лента, аккумулятор 18650.
+Низкий барабан с кнопкой: корпус, крышка на резьбе, спираль LED-ленты, аккумулятор 18650.
 Модель на CadQuery, экспорт STEP (для Fusion) и STL.
 
-Концепция (по эскизам 6-9):
+Концепция:
   * кнопка стоит на верхней пластине, гайка M24x2 изнутри;
   * верхняя пластина 4 мм полупрозрачная, бобышка 12 мм под резьбу кнопки;
-  * LED-лента: три витка от верхней поверхности вниз, по 14 мм с клеем (42 мм);
+  * LED-лента: одна спираль от верхней поверхности вниз, шаг 14 мм
+    (10 мм лента + 4 мм клея), 3 витка;
   * снизу крышка на наружной резьбе (спигот), фаски 2 мм сверху и снизу;
-  * аккумулятор 18650 лежит горизонтально в ложементе сбоку от кнопки;
-  * ложемент стоит на двух столбиках Ø3.3 × 4.2 мм на крышке.
+  * ложемент (основание) стоит на крышке, два штифта Ø3.3 × 4.2 входят
+    в отверстия Ø3.4 в крышке;
+  * аккумулятор 18650 лежит сбоку от кнопки и клеится на основание ложемента.
 
 Оси: Z вверх (к кнопке), X и Y в плоскости стола. Дно крышки на Z = 0.
 Все размеры в миллиметрах.
@@ -41,7 +43,7 @@ R_THREAD_OUT = 53.5     # наружный радиус спигота = вну�
 R_THREAD_IN = 50.5      # внутренний радиус спигота (толщина 3)
 
 # --- Бобышка под кнопку ---
-R_BOSS_OUT = 16.0       # бобышка 12 мм (ширина 3.5 от отверстия)
+R_BOSS_OUT = 16.0       # бобышка 12 мм
 BOSS_H = 12.0
 R_HOLE = 12.5           # отверстие Ø25 под резьбу M24
 
@@ -59,31 +61,35 @@ SWITCH_TOP_DEPTH = 30.5  # от верхней поверхности фланц
 # --- Гайка M24x2 (под бобышкой) ---
 NUT_R, NUT_H, NUT_HOLE_R = 15.0, 5.0, 12.0
 
-# --- LED-лента ---
+# --- LED-лента: спираль ---
 STRIP_W = 10.0          # высота ленты по стенке
-STRIP_T = 1.8           # толщина
-TURNS = 3
-TURN_PITCH = 14.0       # 10 мм лента + 4 мм клея (42 мм на три витка)
-STRIP_TOP_OFFSET = 0.0  # первый виток начинается сразу под верхней пластиной
+STRIP_T = 1.8           # толщина ленты (радиально)
+PITCH = 14.0            # шаг спирали: 10 мм лента + 4 мм клея
+TURNS = 3               # 3 витка = 42 мм по высоте
+STRIP_R = R_IN - STRIP_T / 2   # осевая линия ленты на стенке
+Z_SPIRAL_BOTTOM = 20.0  # низ спирали (центр ленты самого нижнего витка)
 
-# --- Столбики на крышке ---
-POST_D, POST_H = 3.3, 4.2
-POST_X, POST_Y = 18.8, 30.0   # центры: 37.6 мм, наружные края 40.9 мм
+# --- Штифты ложемента и отверстия в крышке ---
+PIN_D, PIN_H = 3.3, 4.2
+HOLE_D = 3.4            # отверстие в крышке с зазором
+PIN_X, PIN_Y = 18.8, 28.0   # центры: 37.6 мм, наружные края 40.9 мм
+CLIP_R = 50.3              # ложемент обрезан по этому радиусу, чтобы не задевать резьбу крышки
 
 # --- Аккумулятор 18650 и ложемент ---
 BAT_D, BAT_L = 18.0, 65.0
-HOLD_L, HOLD_W = 66.0, 22.0    # ложемент, с зазором по длине и ширине
-HOLD_Y = POST_Y
-HOLD_BASE_T = 4.0              # основание ложемента с отверстиями под столбики
-HOLD_SADDLE_R = BAT_D / 2 + 0.5
+HOLD_L, HOLD_W, HOLD_T = 66.0, 22.0, 4.0   # основание ложемента
+HOLD_Y = PIN_Y
+GLUE_GAP = 0.2          # слой клея под аккумулятором
 
 # --- Платы (упрощённо, для проверки места) ---
 D1_MINI = (26.0, 32.0, 1.6, (0.0, -28.0))
 TP4056 = (26.0, 17.0, 1.6, (27.0, -21.5))
 BOOST = (26.0, 17.0, 1.6, (-27.0, -21.5))
 
-# Высота, на которой стоит аккумулятор (верх основания ложемента)
-Z_HOLD_BASE = Z_COVER_TOP + POST_H
+# Основание ложемента стоит на крышке
+Z_HOLD_BOTTOM = Z_COVER_TOP
+Z_HOLD_TOP = Z_HOLD_BOTTOM + HOLD_T
+Z_BAT_CENTER = Z_HOLD_TOP + GLUE_GAP + BAT_D / 2
 
 
 # =============================================================================
@@ -117,7 +123,8 @@ def make_body() -> cq.Workplane:
 
 
 def make_cover() -> cq.Workplane:
-    """Нижняя крышка: диск Ø116 с фаской и спигот с наружной резьбой."""
+    """Нижняя крышка: диск Ø116 с фаской, спигот с наружной резьбой,
+    два отверстия под штифты ложемента."""
     c = CHAMFER
     pts = [
         (0, 0),
@@ -130,17 +137,22 @@ def make_cover() -> cq.Workplane:
         (R_THREAD_IN, Z_COVER_TOP),
         (0, Z_COVER_TOP),
     ]
-    return revolve_profile(pts)
-
-
-def make_posts() -> cq.Workplane:
-    """Два столбика Ø3.3 × 4.2 на крышке."""
-    posts = (
-        cq.Workplane("XY").workplane(offset=Z_COVER_TOP)
-        .pushPoints([(POST_X, POST_Y), (-POST_X, POST_Y)])
-        .circle(POST_D / 2).extrude(POST_H)
+    cover = revolve_profile(pts)
+    holes = (
+        cq.Workplane("XY").workplane(offset=Z_COVER_TOP - PIN_H)
+        .pushPoints([(PIN_X, PIN_Y), (-PIN_X, PIN_Y)])
+        .circle(HOLE_D / 2).extrude(PIN_H + 1)
     )
-    return posts
+    return cover.cut(holes)
+
+
+def make_pins() -> cq.Workplane:
+    """Два штифта Ø3.3 × 4.2, выступают вниз из основания ложемента в отверстия крышки."""
+    return (
+        cq.Workplane("XY").workplane(offset=Z_HOLD_BOTTOM - PIN_H)
+        .pushPoints([(PIN_X, PIN_Y), (-PIN_X, PIN_Y)])
+        .circle(PIN_D / 2).extrude(PIN_H)
+    )
 
 
 def make_button() -> dict[str, cq.Workplane]:
@@ -153,7 +165,9 @@ def make_button() -> dict[str, cq.Workplane]:
     # Сферический сегмент: высота LENS_H, радиус основания LENS_R
     sphere_r = (LENS_R ** 2 + LENS_H ** 2) / (2 * LENS_H)
     sphere_c = z_lens_top - sphere_r
-    sphere = cq.Workplane("XY").add(cq.Solid.makeSphere(sphere_r, cq.Vector(0, 0, sphere_c), angleDegrees1=-90, angleDegrees2=90))
+    sphere = cq.Workplane("XY").add(
+        cq.Solid.makeSphere(sphere_r, cq.Vector(0, 0, sphere_c), angleDegrees1=-90, angleDegrees2=90)
+    )
     cyl = cq.Workplane("XY").workplane(offset=z_base + FLANGE_H).circle(LENS_R).extrude(LENS_H + 1)
     lens = sphere.intersect(cyl)
 
@@ -171,49 +185,39 @@ def make_nut() -> cq.Workplane:
     return cq.Workplane("XY").workplane(offset=z).circle(NUT_R).circle(NUT_HOLE_R).extrude(NUT_H)
 
 
-def make_led_rings() -> list[cq.Workplane]:
-    """Три витка ленты: кольца по внутренней стенке, от верхней поверхности вниз."""
-    rings = []
-    for i in range(TURNS):
-        z_top = H_BODY_TOP - TOP_PLATE - STRIP_TOP_OFFSET - i * TURN_PITCH
-        z_bot = z_top - STRIP_W
-        ring = (
-            cq.Workplane("XY").workplane(offset=z_bot)
-            .circle(R_IN).circle(R_IN - STRIP_T)
-            .extrude(STRIP_W)
-        )
-        rings.append(ring)
-    return rings
+def make_led_spiral() -> cq.Workplane:
+    """Одна спираль LED-ленты: прямоугольное сечение 1.8 × 10 мм, шаг 14 мм, 3 витка."""
+    helix = cq.Wire.makeHelix(pitch=PITCH, height=PITCH * TURNS, radius=STRIP_R,
+                              center=cq.Vector(0, 0, Z_SPIRAL_BOTTOM))
+    z0 = Z_SPIRAL_BOTTOM
+    x0, x1 = R_IN - STRIP_T, R_IN
+    profile = cq.Wire.makePolygon(
+        [
+            cq.Vector(x0, 0, z0 - STRIP_W / 2),
+            cq.Vector(x1, 0, z0 - STRIP_W / 2),
+            cq.Vector(x1, 0, z0 + STRIP_W / 2),
+            cq.Vector(x0, 0, z0 + STRIP_W / 2),
+        ],
+        close=True,
+    )
+    spiral = cq.Solid.sweep(profile, [], helix, makeSolid=True, isFrenet=True)
+    return cq.Workplane("XY").add(spiral)
 
 
 def make_holder() -> cq.Workplane:
-    """Ложемент под 18650: основание с отверстиями под столбики и седло."""
-    base = (
-        cq.Workplane("XY").workplane(offset=Z_HOLD_BASE)
-        .center(0, HOLD_Y).rect(HOLD_L, HOLD_W).extrude(HOLD_BASE_T)
+    """Основание ложемента: плоская пластина, на неё клеится аккумулятор."""
+    plate = (
+        cq.Workplane("XY").workplane(offset=Z_HOLD_BOTTOM)
+        .center(0, HOLD_Y).rect(HOLD_L, HOLD_W).extrude(HOLD_T)
     )
-    holes = (
-        cq.Workplane("XY").workplane(offset=Z_HOLD_BASE - 1)
-        .pushPoints([(POST_X, POST_Y), (-POST_X, POST_Y)])
-        .circle(POST_D / 2 + 0.2).extrude(HOLD_BASE_T + 2)
-    )
-    base = base.cut(holes)
-    z_bat = Z_HOLD_BASE + HOLD_BASE_T + BAT_D / 2
-    saddle_block = (
-        cq.Workplane("XY").workplane(offset=Z_HOLD_BASE + HOLD_BASE_T)
-        .center(0, HOLD_Y).rect(HOLD_L, HOLD_W).extrude(BAT_D + 4)
-    )
-    cut_cyl = cq.Workplane("XY").add(
-        cq.Solid.makeCylinder(HOLD_SADDLE_R, HOLD_L + 2, pnt=cq.Vector(-HOLD_L / 2 - 1, HOLD_Y, z_bat), dir=cq.Vector(1, 0, 0))
-    )
-    saddle = saddle_block.cut(cut_cyl)
-    return base.union(saddle)
+    clip = cq.Workplane("XY").workplane(offset=Z_HOLD_BOTTOM).circle(CLIP_R).extrude(HOLD_T)
+    return plate.intersect(clip)
 
 
 def make_battery() -> cq.Workplane:
-    z_bat = Z_HOLD_BASE + HOLD_BASE_T + BAT_D / 2
     return cq.Workplane("XY").add(
-        cq.Solid.makeCylinder(BAT_D / 2, BAT_L, pnt=cq.Vector(-BAT_L / 2, HOLD_Y, z_bat), dir=cq.Vector(1, 0, 0))
+        cq.Solid.makeCylinder(BAT_D / 2, BAT_L, pnt=cq.Vector(-BAT_L / 2, HOLD_Y, Z_BAT_CENTER),
+                              dir=cq.Vector(1, 0, 0))
     )
 
 
@@ -237,7 +241,6 @@ def build() -> cq.Assembly:
 
     asm.add(make_body(), name="корпус", color=cq.Color(0.9, 0.93, 0.96))
     asm.add(make_cover(), name="крышка_нижняя", color=cq.Color(0.72, 0.75, 0.8))
-    asm.add(make_posts(), name="столбики", color=cq.Color(0.2, 0.2, 0.2))
 
     btn = make_button()
     asm.add(btn["flange"], name="кнопка_фланец", color=cq.Color(0.78, 0.8, 0.82))
@@ -246,11 +249,10 @@ def build() -> cq.Assembly:
     asm.add(btn["switch"], name="кнопка_переключатель", color=cq.Color(0.37, 0.4, 0.43))
 
     asm.add(make_nut(), name="гайка_M24", color=cq.Color(0.49, 0.51, 0.54))
+    asm.add(make_led_spiral(), name="лента_спираль_3_витка", color=cq.Color(0.12, 0.42, 1.0))
 
-    for i, ring in enumerate(make_led_rings(), start=1):
-        asm.add(ring, name=f"лента_виток_{i}", color=cq.Color(0.12, 0.42, 1.0))
-
-    asm.add(make_holder(), name="ложемент", color=cq.Color(0.85, 0.78, 0.64))
+    asm.add(make_holder(), name="ложемент_основание", color=cq.Color(0.85, 0.78, 0.64))
+    asm.add(make_pins(), name="ложемент_штифты", color=cq.Color(0.2, 0.2, 0.2))
     asm.add(make_battery(), name="аккумулятор_18650", color=cq.Color(0.24, 0.29, 0.34))
 
     for name, board in zip(["D1_mini", "TP4056", "повышайка"], make_boards()):
@@ -265,8 +267,6 @@ def main() -> None:
 
     asm = build()
     asm.save(str(out / "drum_button.step"))
-
-    # Для быстрого просмотра: все тела в один STL
     cq.exporters.export(cq.Workplane().add(asm.toCompound()), str(out / "drum_button.stl"))
 
     print("Сохранено:")
