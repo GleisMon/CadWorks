@@ -12,6 +12,8 @@
     в отверстия Ø3.4 в крышке;
   * аккумулятор 18650 лежит сбоку от кнопки и клеится на основание ложемента.
 
+Имена деталей в STEP латиницей: кириллица в STEP ломается в Fusion.
+
 Оси: Z вверх (к кнопке), X и Y в плоскости стола. Дно крышки на Z = 0.
 Все размеры в миллиметрах.
 
@@ -239,23 +241,23 @@ def make_boards() -> list[cq.Workplane]:
 def build() -> cq.Assembly:
     asm = cq.Assembly(name="drum_button")
 
-    asm.add(make_body(), name="корпус", color=cq.Color(0.9, 0.93, 0.96))
-    asm.add(make_cover(), name="крышка_нижняя", color=cq.Color(0.72, 0.75, 0.8))
+    asm.add(make_body(), name="body", color=cq.Color(0.9, 0.93, 0.96))
+    asm.add(make_cover(), name="cover_bottom", color=cq.Color(0.72, 0.75, 0.8))
 
     btn = make_button()
-    asm.add(btn["flange"], name="кнопка_фланец", color=cq.Color(0.78, 0.8, 0.82))
-    asm.add(btn["lens"], name="кнопка_линза", color=cq.Color(0.75, 0.9, 1.0))
-    asm.add(btn["thread"], name="кнопка_резьба", color=cq.Color(0.6, 0.63, 0.66))
-    asm.add(btn["switch"], name="кнопка_переключатель", color=cq.Color(0.37, 0.4, 0.43))
+    asm.add(btn["flange"], name="button_flange", color=cq.Color(0.78, 0.8, 0.82))
+    asm.add(btn["lens"], name="button_lens", color=cq.Color(0.75, 0.9, 1.0))
+    asm.add(btn["thread"], name="button_thread_M24", color=cq.Color(0.6, 0.63, 0.66))
+    asm.add(btn["switch"], name="button_switch", color=cq.Color(0.37, 0.4, 0.43))
 
-    asm.add(make_nut(), name="гайка_M24", color=cq.Color(0.49, 0.51, 0.54))
-    asm.add(make_led_spiral(), name="лента_спираль_3_витка", color=cq.Color(0.12, 0.42, 1.0))
+    asm.add(make_nut(), name="nut_M24", color=cq.Color(0.49, 0.51, 0.54))
+    asm.add(make_led_spiral(), name="led_strip_spiral_3turns", color=cq.Color(0.12, 0.42, 1.0))
 
-    asm.add(make_holder(), name="ложемент_основание", color=cq.Color(0.85, 0.78, 0.64))
-    asm.add(make_pins(), name="ложемент_штифты", color=cq.Color(0.2, 0.2, 0.2))
-    asm.add(make_battery(), name="аккумулятор_18650", color=cq.Color(0.24, 0.29, 0.34))
+    asm.add(make_holder(), name="holder_base", color=cq.Color(0.85, 0.78, 0.64))
+    asm.add(make_pins(), name="holder_pins", color=cq.Color(0.2, 0.2, 0.2))
+    asm.add(make_battery(), name="battery_18650", color=cq.Color(0.24, 0.29, 0.34))
 
-    for name, board in zip(["D1_mini", "TP4056", "повышайка"], make_boards()):
+    for name, board in zip(["D1_mini", "TP4056", "boost_converter"], make_boards()):
         asm.add(board, name=name, color=cq.Color(0.37, 0.56, 0.29))
 
     return asm
